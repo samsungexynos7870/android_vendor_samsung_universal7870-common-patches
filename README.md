@@ -1,4 +1,4 @@
-# LineageOS 22.2/Android 15 patches for Galaxy S7 (HeroLTE) support
+# LineageOS 22.2/Android 15 patches for exynos7870 support
 
 These instructions assumes that:
 
