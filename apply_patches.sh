@@ -63,7 +63,6 @@ PATCH_DIRS=(
     "frameworks/base"
     "packages/modules/Bluetooth"
     "system/core"
-    "system/memory/lmkd"
     "system/netd"
     "system/security"
     "system/sepolicy"
