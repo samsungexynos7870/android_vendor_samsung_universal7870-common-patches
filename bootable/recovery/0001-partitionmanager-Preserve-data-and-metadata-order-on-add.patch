@@ -1,0 +1,72 @@
+From 421502a7a632eece3c7655292e546ad24755cb5b Mon Sep 17 00:00:00 2001
+From: Flominator <github.flominatorgd@gmail.com>
+Date: Wed, 23 Dec 2026 13:46:11 +0100
+Subject: [PATCH] partitionmanager: Preserve /data and /metadata order on
+ additional fstab parse
+
+When the vendor fstab replaces /data and /metadata entries, keep their original positions in the Partitions vector. This keeps the Advanced Wipe partition list in fstab order instead of moving Data to the end.
+
+Change-Id: I26d984438060bf636050be26579240bf4dd7d1c9
+---
+ partitionmanager.cpp | 26 +++++++++++++++++++++++---
+ 1 file changed, 23 insertions(+), 3 deletions(-)
+
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 2766b4c..9e390c1 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -330,6 +330,8 @@ int TWPartitionManager::Process_Fstab(string Fstab_Filename, bool Display_Error,
+ 	}
+ 	TWPartition *data = NULL;
+ 	TWPartition *meta = NULL;
++	size_t data_pos = 0, meta_pos = 0;
++	bool data_pos_valid = false, meta_pos_valid = false;
+ #ifndef TW_SKIP_ADDITIONAL_FSTAB
+ parse:
+ #endif
+@@ -350,13 +352,23 @@ parse:
+ 		if (parse_userdata) {
+ 			if (strstr(fstab_line, "/metadata") && !strstr(fstab_line, "/data")) {
+ 				if (meta) {
+-					Partitions.erase(std::find(Partitions.begin(), Partitions.end(), meta));
++					std::vector<TWPartition*>::iterator it = std::find(Partitions.begin(), Partitions.end(), meta);
++					if (it != Partitions.end()) {
++						meta_pos = std::distance(Partitions.begin(), it);
++						meta_pos_valid = true;
++						Partitions.erase(it);
++					}
+ 					delete meta;
+ 					meta = NULL;
+ 				}
+ 			} else if (strstr(fstab_line, "/data")) {
+ 				if (data) {
+-					Partitions.erase(std::find(Partitions.begin(), Partitions.end(), data));
++					std::vector<TWPartition*>::iterator it = std::find(Partitions.begin(), Partitions.end(), data);
++					if (it != Partitions.end()) {
++						data_pos = std::distance(Partitions.begin(), it);
++						data_pos_valid = true;
++						Partitions.erase(it);
++					}
+ 					delete data;
+ 					data = NULL;
+ 				}
+@@ -377,7 +389,15 @@ parse:
+ 			if (partition->Is_Super && !Prepare_Super_Volume(partition)) {
+ 				goto clear;
+ 			}
+-			Partitions.push_back(partition);
++			if (parse_userdata && partition->Mount_Point == "/data" && data_pos_valid) {
++				Partitions.insert(Partitions.begin() + data_pos, partition);
++				data_pos_valid = false;
++			} else if (parse_userdata && partition->Mount_Point == "/metadata" && meta_pos_valid) {
++				Partitions.insert(Partitions.begin() + meta_pos, partition);
++				meta_pos_valid = false;
++			} else {
++				Partitions.push_back(partition);
++			}
+ 		}
+ 		else
+ clear:
+-- 
+2.43.0
+
