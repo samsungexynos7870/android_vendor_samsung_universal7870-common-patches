@@ -1,0 +1,36 @@
+From a48a5bb3f8a80590c03a605d0c3cbd592360555f Mon Sep 17 00:00:00 2001
+From: Flominator <github.flominatorgd@gmail.com>
+Date: Sun, 27 Dec 2026 01:58:38 +0100
+Subject: [PATCH] health: Don't report charging control without a provider
+
+The Lineage health HAL returns a zero supported-mode mask when all charging
+control modes are disabled, for example on devices that only use the HAL
+for fast charging. ChargingControlController still treated itself as
+supported whenever the HAL binder existed, so HealthInterfaceService ran
+it at boot completed and handleSettingChange() dereferenced the null
+mCurrentProvider, crashing system_server in a boot loop.
+
+Only report charging control as supported once a provider has actually
+been selected.
+
+Change-Id: Iec4753b4508c35e7ccaee0dd729eaed5ae21a89d
+---
+ .../platform/internal/health/ChargingControlController.java     | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java b/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java
+index b6a99ef2..f1c889a5 100644
+--- a/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java
++++ b/lineage/lib/main/java/org/lineageos/platform/internal/health/ChargingControlController.java
+@@ -124,7 +124,7 @@ public class ChargingControlController extends LineageHealthFeature {
+ 
+     @Override
+     public boolean isSupported() {
+-        return mChargingControl != null;
++        return mChargingControl != null && mCurrentProvider != null;
+     }
+ 
+     public boolean isEnabled() {
+-- 
+2.43.0
+

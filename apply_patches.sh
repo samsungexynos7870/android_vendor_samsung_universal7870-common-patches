@@ -61,6 +61,7 @@ REPO_ROOT=$(find_repo_root)
 PATCH_DIRS=(
     "build/soong"
     "frameworks/base"
+    "lineage-sdk"
     "packages/modules/Bluetooth"
     "system/core"
     "system/netd"
