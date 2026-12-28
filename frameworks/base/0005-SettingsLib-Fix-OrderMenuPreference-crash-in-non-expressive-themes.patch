@@ -1,0 +1,37 @@
+From 14ed367fbc72a5e31e541aace87fe57f6a331904 Mon Sep 17 00:00:00 2001
+From: Flominator <github.flominatorgd@gmail.com>
+Date: Mon, 28 Dec 2026 23:28:41 +0100
+Subject: [PATCH] SettingsLib: Fix OrderMenuPreference crash in non-expressive
+ themes
+
+OrderMenuPreference always used settingslib_expressive_preference_ordermenu, which includes settingslib_expressive_preference_icon_frame. That layout relies on style ?expressivePreferenceIconFrameStyle for its layout dimensions, and the attribute is only defined by PreferenceTheme.SettingsLib.Expressive. When expressive design is disabled (for example when runtime aconfig storage is unavailable), Settings uses a non-expressive theme and inflating the preference throws UnsupportedOperationException: You must supply a layout_width attribute.
+
+Mirror MenuPreference and use settingslib_expressive_preference_ordermenu only when SettingsThemeHelper.isExpressiveTheme(context) is true, falling back to settingslib_preference otherwise.
+
+Change-Id: I232978f68b1fb05365d92aa8fc77ce4323c5ebf5
+Signed-off-by: Flominator <github.flominatorgd@gmail.com>
+---
+ .../com/android/settingslib/widget/OrderMenuPreference.kt  | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SettingsLib/MenuPreference/src/com/android/settingslib/widget/OrderMenuPreference.kt b/packages/SettingsLib/MenuPreference/src/com/android/settingslib/widget/OrderMenuPreference.kt
+index cdb67c7a1bd7..74e0a411629e 100644
+--- a/packages/SettingsLib/MenuPreference/src/com/android/settingslib/widget/OrderMenuPreference.kt
++++ b/packages/SettingsLib/MenuPreference/src/com/android/settingslib/widget/OrderMenuPreference.kt
+@@ -68,7 +68,12 @@ class OrderMenuPreference @JvmOverloads constructor(
+         }
+ 
+     init {
+-        layoutResource = R.layout.settingslib_expressive_preference_ordermenu
++        layoutResource =
++            if (SettingsThemeHelper.isExpressiveTheme(context)) {
++                R.layout.settingslib_expressive_preference_ordermenu
++            } else {
++                com.android.settingslib.widget.theme.R.layout.settingslib_preference
++            }
+         widgetLayoutResource = R.layout.settingslib_expressive_button_menu
+         if (attrs != null) {
+             context.withStyledAttributes(attrs, R.styleable.MenuPreference) {
+-- 
+2.43.0
+
